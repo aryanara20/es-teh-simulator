@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8efe5" />
+    <meta name="description" content="Es Teh Simulator — racik, aduk, dan layani pesanan paling relatable di warung sore." />
+    <title>Es Teh Simulator — Warung Sore</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="brand-ice brand-ice-one"></span>
+            <span class="brand-ice brand-ice-two"></span>
+            <span class="brand-leaf"></span>
+          </div>
+          <div>
+            <p class="eyebrow">WARUNG SORE · 16:42</p>
+            <h1>Es Teh <span>Simulator</span></h1>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="day-chip"><span class="sun-dot"></span><span id="dayLabel">Hari 01</span><b id="orderCountLabel">0/5</b></div>
+          <div class="coin-chip" aria-label="Jumlah koin"><span class="coin-glyph">✦</span><strong id="coinLabel">96</strong><span class="coin-word">koin</span></div>
+          <button class="icon-button" id="soundButton" type="button" aria-label="Matikan suara" title="Suara">♪</button>
+          <button class="icon-button shop-trigger" id="shopButton" type="button" aria-expanded="false" aria-controls="shopPanel" title="Buka kedai">☷</button>
+        </div>
+      </header>
+
+      <main class="main-grid">
+        <section class="play-card" aria-label="Area racik es teh">
+          <div class="play-toolbar">
+            <div>
+              <p class="section-kicker">PESANAN MASUK <span class="live-dot"></span></p>
+              <h2 id="stageTitle">Racik karakter tehnya</h2>
+            </div>
+            <div class="toolbar-note" id="toolbarNote">Tarik napas. Sore ini kita bikin yang pas.</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="gameCanvas" width="1000" height="640" aria-label="Canvas permainan meracik es teh"></canvas>
+            <div class="canvas-badge" id="canvasBadge"><span class="badge-spark">✦</span> tactile mode</div>
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          </div>
+          <div class="stage-strip" aria-label="Tahapan pesanan">
+            <button class="stage-step active" type="button" data-stage="0"><span>01</span><b>Racik</b></button>
+            <i></i>
+            <button class="stage-step" type="button" data-stage="1"><span>02</span><b>Tuang &amp; aduk</b></button>
+            <i></i>
+            <button class="stage-step" type="button" data-stage="2"><span>03</span><b>Es batu</b></button>
+            <i></i>
+            <button class="stage-step" type="button" data-stage="3"><span>04</span><b>Finishing</b></button>
+          </div>
+        </section>
+
+        <aside class="side-column">
+          <section class="order-card panel-card">
+            <div class="card-heading">
+              <div class="avatar" id="customerAvatar">☻</div>
+              <div>
+                <p class="section-kicker">PELANGGAN <span id="customerNumber">#01</span></p>
+                <h2 id="customerName">Mbak Rani</h2>
+              </div>
+              <span class="order-status">baru</span>
+            </div>
+            <div class="quote-wrap">
+              <span class="quote-mark">“</span>
+              <p id="orderQuote">Kak, es teh manis, gula dikit aja tapi jangan hambar ya.</p>
+              <span class="quote-mark quote-end">”</span>
+            </div>
+            <div class="order-tags" id="orderTags"></div>
+            <div class="order-footer"><span>estimasi santai</span><strong id="orderReward">+ 8–14 koin</strong></div>
+          </section>
+
+          <section class="panel-card recipe-card" id="recipeCard">
+            <div class="card-heading compact-heading">
+              <div>
+                <p class="section-kicker">PROFIL RASA</p>
+                <h2>Wasgitel meter</h2>
+              </div>
+              <span class="mini-badge" id="blendStatus">belum diseduh</span>
+            </div>
+            <p class="card-help">Geser takaran sampai mendekati request. Tidak ada yang namanya teh terlalu wangi.</p>
+            <div class="flavor-list">
+              <label class="flavor-row">
+                <span class="flavor-icon jasmine">✿</span>
+                <span class="flavor-name">Wangi melati</span>
+                <input id="melatiRange" type="range" min="0" max="100" value="55" aria-label="Takaran wangi melati" />
+                <output id="melatiValue">55</output>
+              </label>
+              <label class="flavor-row">
+                <span class="flavor-icon astringent">≈</span>
+                <span class="flavor-name">Sepet</span>
+                <input id="sepetRange" type="range" min="0" max="100" value="18" aria-label="Takaran sepet" />
+                <output id="sepetValue">18</output>
+              </label>
+              <label class="flavor-row">
+                <span class="flavor-icon bold">◒</span>
+                <span class="flavor-name">Pekat</span>
+                <input id="pekatRange" type="range" min="0" max="100" value="44" aria-label="Takaran pekat" />
+                <output id="pekatValue">44</output>
+              </label>
+            </div>
+            <div class="taste-note"><span class="taste-dot"></span><span id="tasteNote">Sentuhanmu menentukan aftertaste.</span></div>
+            <div id="toppingArea"></div>
+            <button class="primary-button wide" id="brewButton" type="button"><span>✦</span> Seduh racikan</button>
+          </section>
+
+          <section class="panel-card action-card" id="actionCard">
+            <div class="card-heading compact-heading">
+              <div>
+                <p class="section-kicker" id="actionKicker">LANGKAH BERIKUTNYA</p>
+                <h2 id="actionTitle">Rasa dulu, baru gula</h2>
+              </div>
+              <span class="step-count" id="stepCount">1/4</span>
+            </div>
+            <p class="card-help" id="actionHelp">Klik seduh untuk mengunci profil teh dan lanjut ke gula cair.</p>
+            <div class="action-controls" id="actionControls">
+              <button class="primary-button wide" id="actionButton" type="button">Seduh racikan <span>→</span></button>
+            </div>
+          </section>
+
+          <section class="tiny-history panel-card">
+            <div class="history-head"><span class="section-kicker">CATATAN KASIR</span><span>hari ini</span></div>
+            <div class="history-list" id="historyList"><span class="empty-history">Belum ada yang disajikan. Meja masih hangat.</span></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer-note">
+        <span><i class="footer-spark">✦</i> Dibuat untuk mereka yang percaya es batu juga punya karakter.</span>
+        <button type="button" class="text-button" id="howToButton">cara main <span>↗</span></button>
+      </footer>
+    </div>
+
+    <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="result-modal">
+        <button class="modal-close" id="closeResultButton" type="button" aria-label="Tutup">×</button>
+        <div class="result-confetti" aria-hidden="true"><span>✦</span><span>·</span><span>✧</span><span>·</span><span>✦</span></div>
+        <p class="section-kicker">PESANAN SELESAI</p>
+        <h2 id="resultTitle">Pas banget, kak.</h2>
+        <p class="result-subtitle" id="resultSubtitle">Customer tersenyum sebelum sedotannya masuk.</p>
+        <div class="score-ring" id="scoreRing"><strong id="scoreValue">92</strong><span>/100</span></div>
+        <div class="score-caption" id="scoreCaption">wasgitel certified</div>
+        <div class="earned-row"><span>pendapatan sore ini</span><strong id="earnedCoins">+ 12 ✦</strong></div>
+        <div class="result-actions">
+          <button class="secondary-button" id="shareButton" type="button">Bagikan ke Threads ↗</button>
+          <button class="primary-button" id="nextOrderButton" type="button">Pelanggan berikutnya <span>→</span></button>
+        </div>
+        <p class="share-feedback" id="shareFeedback" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="shopPanel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <div class="shop-modal">
+        <div class="shop-topline">
+          <div>
+            <p class="section-kicker">KEDAI MINI</p>
+            <h2 id="shopTitle">Bikin gerobakmu punya cerita</h2>
+          </div>
+          <button class="modal-close" id="closeShopButton" type="button" aria-label="Tutup">×</button>
+        </div>
+        <p class="shop-intro">Koin dari pesanan bisa ditukar dengan topping, sedotan, dan benda kecil yang bikin sore makin kamu.</p>
+        <div class="shop-balance"><span>saldo kamu</span><strong><span class="coin-glyph">✦</span> <span id="shopCoinLabel">96</span></strong></div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="howToModal" role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+      <div class="howto-modal">
+        <button class="modal-close" id="closeHowToButton" type="button" aria-label="Tutup">×</button>
+        <p class="section-kicker">RITUAL ES TEH</p>
+        <h2 id="howToTitle">Empat langkah, satu gelas dingin.</h2>
+        <div class="howto-list">
+          <div><span>01</span><p><b>Racik.</b> Geser tiga profil sampai sesuai pesanan.</p></div>
+          <div><span>02</span><p><b>Tuang &amp; aduk.</b> Tahan tombol gula, lalu putar jari di gelas sampai pusarannya menyatu.</p></div>
+          <div><span>03</span><p><b>Jatuhkan es.</b> Tap satu per satu. Dengarkan bunyi klintingnya.</p></div>
+          <div><span>04</span><p><b>Finishing.</b> Tahan tuas sealer di zona pas, atau swipe melingkar untuk ikat karet.</p></div>
+        </div>
+        <button class="primary-button wide" id="gotItButton" type="button">Siap buka lapak <span>→</span></button>
+      </div>
+    </div>
+
+    <script src="game.js"></script>
+  </body>
+</html>
