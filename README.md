@@ -1,6 +1,6 @@
 # Es Teh Simulator
 
-Game HTML5 Canvas cozy tentang meracik es teh di **Warung Sore**. Dibuat tanpa framework atau aset eksternal.
+Game HTML5 Canvas cozy dengan visual diorama **3D isometrik cartoonish** tentang meracik es teh di **Warung Sore**. Dibuat tanpa framework atau aset eksternal.
 
 ## Menjalankan lokal
 

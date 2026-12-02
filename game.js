@@ -192,6 +192,77 @@
     context.closePath();
   }
 
+  function polygon(points, fill, stroke = null, lineWidth = 1) {
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(point[0], point[1]);
+      else ctx.lineTo(point[0], point[1]);
+    });
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function isoShadow(x, y, width, depth, alpha = .2) {
+    ctx.save();
+    ctx.fillStyle = `rgba(80, 53, 65, ${alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, width, depth, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function isoBlock(x, baseY, width, depth, height, colors, stroke = 'rgba(96, 64, 66, .28)') {
+    const topY = baseY - height;
+    const back = [x, topY - depth];
+    const right = [x + width / 2, topY - depth / 2];
+    const front = [x, topY];
+    const left = [x - width / 2, topY - depth / 2];
+    const backBottom = [x, baseY - depth];
+    const rightBottom = [x + width / 2, baseY - depth / 2];
+    const frontBottom = [x, baseY];
+    const leftBottom = [x - width / 2, baseY - depth / 2];
+    polygon([left, front, frontBottom, leftBottom], colors.left, stroke, 2);
+    polygon([front, right, rightBottom, frontBottom], colors.right, stroke, 2);
+    polygon([back, right, front, left], colors.top, stroke, 2);
+    return { back, right, front, left, backBottom, rightBottom, frontBottom, leftBottom };
+  }
+
+  function isoCube(x, y, size, height, colors = { top: '#ecfbfa', left: '#bcdedb', right: '#a8cecc' }) {
+    const top = [x, y - size * .58];
+    const right = [x + size, y];
+    const front = [x, y + size * .58];
+    const left = [x - size, y];
+    const bottomRight = [x + size, y + height];
+    const bottomFront = [x, y + size * .58 + height];
+    const bottomLeft = [x - size, y + height];
+    polygon([left, front, bottomFront, bottomLeft], colors.left, 'rgba(255,255,255,.72)', 1.5);
+    polygon([front, right, bottomRight, bottomFront], colors.right, 'rgba(255,255,255,.72)', 1.5);
+    polygon([top, right, front, left], colors.top, 'rgba(255,255,255,.9)', 1.5);
+    ctx.fillStyle = 'rgba(255,255,255,.48)';
+    polygon([[x - size * .42, y - size * .16], [x - size * .05, y - size * .36], [x + size * .1, y - size * .2], [x - size * .25, y - size * .02]], 'rgba(255,255,255,.42)');
+  }
+
+  function kawaiiFace(x, y, scale = 1, tint = '#5f4a54') {
+    ctx.save();
+    ctx.fillStyle = tint;
+    ctx.beginPath(); ctx.ellipse(x - 8 * scale, y, 2.4 * scale, 3.8 * scale, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 8 * scale, y, 2.4 * scale, 3.8 * scale, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = tint; ctx.lineWidth = 1.8 * scale; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y + 2 * scale, 6 * scale, .15, Math.PI - .15); ctx.stroke();
+    ctx.fillStyle = 'rgba(236, 126, 129, .48)';
+    ctx.beginPath(); ctx.ellipse(x - 15 * scale, y + 7 * scale, 5 * scale, 2.6 * scale, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 15 * scale, y + 7 * scale, 5 * scale, 2.6 * scale, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
   function formatNumber(number) {
     return new Intl.NumberFormat('id-ID').format(number);
   }
@@ -390,8 +461,8 @@
 
   function updateStageUI() {
     const stageData = [
-      { title: 'Racik karakter tehnya', note: 'Tarik napas. Sore ini kita bikin yang pas.', badge: 'tactile mode' },
-      { title: 'Bikin manisnya melingkar', note: 'Tahan gula, lalu putar jari di dalam gelas.', badge: 'hold + swirl' },
+      { title: 'Racik karakter tehnya', note: 'Tarik napas. Sore ini kita bikin yang pas.', badge: '3d diorama' },
+      { title: 'Bikin manisnya melingkar', note: 'Tahan gula, lalu putar jari di dalam gelas.', badge: 'iso + swirl' },
       { title: 'Dengar esnya jatuh', note: 'Satu tap, satu klinting. Jangan buru-buru.', badge: 'ice physics' },
       { title: 'Finishing yang bikin kangen', note: 'Tutup rapat, lalu serahkan ke yang sedang butuh.', badge: 'last touch' }
     ][state.stage];
@@ -903,76 +974,96 @@
 
   function drawBackground() {
     const sky = ctx.createLinearGradient(0, 0, 0, 470);
-    sky.addColorStop(0, '#f6d8a8');
-    sky.addColorStop(.52, '#efc28a');
-    sky.addColorStop(1, '#df9c70');
+    sky.addColorStop(0, '#c9dbe3');
+    sky.addColorStop(.48, '#f0d2ae');
+    sky.addColorStop(1, '#e6a777');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    const glow = ctx.createRadialGradient(825, 95, 10, 825, 95, 180);
-    glow.addColorStop(0, 'rgba(255,246,199,.84)');
-    glow.addColorStop(1, 'rgba(255,227,163,0)');
+
+    // Soft golden-hour glow plus rounded clouds keep the isometric scene playful.
+    const glow = ctx.createRadialGradient(812, 88, 8, 812, 88, 190);
+    glow.addColorStop(0, 'rgba(255, 247, 201, .95)');
+    glow.addColorStop(1, 'rgba(255, 224, 166, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(640, -40, 380, 300);
-    ctx.fillStyle = 'rgba(255,246,203,.66)';
-    ctx.beginPath();
-    ctx.arc(814, 91, 35, 0, TAU);
-    ctx.fill();
-    // quiet wall texture
+    ctx.fillRect(610, -55, 410, 330);
+    ctx.fillStyle = 'rgba(255, 244, 194, .82)';
+    ctx.beginPath(); ctx.arc(812, 90, 34, 0, TAU); ctx.fill();
+
+    const clouds = [[110, 92, .9], [381, 125, .63], [611, 74, .46]];
+    clouds.forEach(([x, y, scale]) => {
+      ctx.save(); ctx.globalAlpha = .42 * scale;
+      ctx.fillStyle = '#fff9ee';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 48 * scale, 15 * scale, 0, 0, TAU);
+      ctx.ellipse(x - 24 * scale, y + 3 * scale, 23 * scale, 11 * scale, 0, 0, TAU);
+      ctx.ellipse(x + 23 * scale, y + 2 * scale, 30 * scale, 12 * scale, 0, 0, TAU);
+      ctx.fill(); ctx.restore();
+    });
+
+    // Wall grain and tiny isometric tiles add depth without feeling noisy.
     for (let i = 0; i < 65; i += 1) {
       const x = (i * 167) % WIDTH;
-      const y = 42 + ((i * 71) % 300);
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(133,86,57,.045)' : 'rgba(255,255,255,.055)';
+      const y = 42 + ((i * 71) % 285);
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(88, 75, 102, .055)' : 'rgba(255,255,255,.12)';
       ctx.fillRect(x, y, 1.5, 1.5);
     }
-    ctx.fillStyle = 'rgba(113,73,48,.12)';
-    ctx.fillRect(0, 424, WIDTH, 4);
-    // framed menu on the wall
-    ctx.save();
-    ctx.translate(714, 80);
-    ctx.rotate(.025);
-    ctx.fillStyle = 'rgba(91,57,40,.16)';
-    roundRect(ctx, -2, -2, 167, 118, 6);
-    ctx.fill();
-    ctx.fillStyle = '#f8e8c9';
-    roundRect(ctx, 0, 0, 163, 114, 5);
-    ctx.fill();
-    ctx.fillStyle = '#a96549';
-    ctx.font = '700 14px Manrope, sans-serif';
-    ctx.fillText('WARUNG SORE', 17, 25);
-    ctx.fillStyle = '#bb8b59';
-    ctx.font = '500 8px DM Mono, monospace';
-    ctx.fillText('racikan kecil, cerita besar', 17, 42);
-    ctx.strokeStyle = 'rgba(171,115,74,.35)';
+    ctx.strokeStyle = 'rgba(112, 104, 125, .08)';
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(17, 53); ctx.lineTo(145, 53); ctx.stroke();
+    for (let i = -1; i < 8; i += 1) {
+      ctx.beginPath(); ctx.moveTo(i * 150, 380); ctx.lineTo(i * 150 + 225, 306); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i * 150 + 225, 306); ctx.lineTo(i * 150 + 450, 380); ctx.stroke();
+    }
+
+    // Cute hanging menu card with a lifted corner.
+    ctx.save();
+    ctx.translate(710, 78);
+    ctx.rotate(.025);
+    polygon([[3, 4], [166, 7], [158, 123], [-5, 113]], 'rgba(73, 59, 75, .18)');
+    polygon([[0, 0], [163, 3], [155, 116], [-8, 108]], '#fff3dc', 'rgba(126, 94, 92, .18)', 2);
+    polygon([[137, 1], [163, 3], [155, 27]], '#f4ce9a');
+    ctx.fillStyle = '#a15f5c';
+    ctx.font = '800 14px Manrope, sans-serif';
+    ctx.fillText('WARUNG SORE', 16, 25);
+    ctx.fillStyle = '#9b8b91';
+    ctx.font = '500 8px DM Mono, monospace';
+    ctx.fillText('racikan kecil, cerita besar', 16, 42);
+    ctx.strokeStyle = 'rgba(172, 114, 97, .34)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(16, 53); ctx.lineTo(143, 53); ctx.stroke();
     [['TEH MELATI', '7'], ['ES TEH LECI', '12'], ['TEH WASGITEL', '10']].forEach((item, index) => {
-      ctx.fillStyle = '#816655';
-      ctx.font = '500 8px Manrope, sans-serif';
-      ctx.fillText(item[0], 17, 70 + index * 13);
-      ctx.fillStyle = '#be7958';
-      ctx.fillText(item[1], 137, 70 + index * 13);
+      ctx.fillStyle = '#766874'; ctx.font = '600 8px Manrope, sans-serif'; ctx.fillText(item[0], 16, 70 + index * 13);
+      ctx.fillStyle = '#bd705d'; ctx.fillText(item[1], 136, 70 + index * 13);
     });
     ctx.restore();
   }
 
   function drawCounter() {
-    const counter = ctx.createLinearGradient(0, 425, 0, HEIGHT);
-    counter.addColorStop(0, '#c9835b');
-    counter.addColorStop(1, '#a85f49');
-    ctx.fillStyle = counter;
-    ctx.fillRect(0, 427, WIDTH, HEIGHT - 427);
-    ctx.fillStyle = 'rgba(255,232,188,.12)';
-    for (let i = 0; i < 18; i += 1) {
-      ctx.fillRect((i * 107) % WIDTH, 464 + ((i * 37) % 130), 1, 32);
+    // A chunky isometric counter: top, bevel, and front apron are separate faces.
+    const apron = ctx.createLinearGradient(0, 460, 0, HEIGHT);
+    apron.addColorStop(0, '#c67b70');
+    apron.addColorStop(1, '#8e5d6b');
+    ctx.fillStyle = apron;
+    ctx.fillRect(0, 454, WIDTH, HEIGHT - 454);
+    polygon([[0, 456], [500, 563], [1000, 456], [1000, 641], [0, 641]], apron);
+    polygon([[0, 455], [500, 562], [1000, 455], [1000, 482], [500, 592], [0, 482]], 'rgba(103, 62, 78, .2)');
+    polygon([[0, 370], [500, 309], [1000, 370], [500, 526]], '#e1a078', 'rgba(106, 73, 85, .23)', 3);
+    polygon([[0, 370], [500, 309], [500, 327], [0, 389]], '#f0b685');
+    polygon([[500, 309], [1000, 370], [1000, 389], [500, 327]], '#ce7e70');
+    polygon([[0, 389], [500, 526], [1000, 389], [1000, 409], [500, 549], [0, 409]], 'rgba(142, 78, 86, .17)');
+
+    // Plank seams follow the isometric perspective.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 232, 183, .22)'; ctx.lineWidth = 2;
+    for (let i = -2; i < 8; i += 1) {
+      ctx.beginPath(); ctx.moveTo(i * 160, 371 + i * 9); ctx.lineTo(500 + i * 160, 526 + i * 9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(500 + i * 160, 310 + i * 9); ctx.lineTo(1000 + i * 160, 370 + i * 9); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(78,43,33,.17)';
-    ctx.fillRect(0, 427, WIDTH, 7);
-    ctx.fillStyle = 'rgba(255,239,207,.2)';
-    ctx.fillRect(0, 435, WIDTH, 2);
-    ctx.fillStyle = 'rgba(79,42,31,.12)';
-    ctx.beginPath();
-    ctx.ellipse(509, 513, 152, 22, 0, 0, TAU);
-    ctx.fill();
+    ctx.restore();
+
+    // Little rug under the hero drink makes the center feel like a diorama.
+    polygon([[363, 424], [512, 384], [660, 424], [510, 470]], 'rgba(255, 227, 182, .18)');
+    ctx.strokeStyle = 'rgba(255, 243, 211, .26)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(403, 425); ctx.lineTo(510, 455); ctx.lineTo(617, 424); ctx.stroke();
+    isoShadow(510, 514, 153, 23, .22);
   }
 
   function drawDecor() {
@@ -983,8 +1074,9 @@
     ctx.fillStyle = 'rgba(68,44,35,.15)';
     roundRect(ctx, 3, 6, 173, 81, 7);
     ctx.fill();
+    polygon([[166, 4], [178, 9], [178, 84], [166, 81]], '#c77c69', 'rgba(101, 63, 74, .2)', 1.5);
     ctx.fillStyle = '#f5e4bd';
-    roundRect(ctx, 0, 0, 173, 81, 7);
+    roundRect(ctx, 0, 0, 166, 77, 7);
     ctx.fill();
     ctx.strokeStyle = 'rgba(166,101,67,.35)';
     ctx.lineWidth = 1;
@@ -1026,10 +1118,11 @@
 
   function drawPlant(x, y) {
     ctx.save();
-    ctx.fillStyle = 'rgba(86,50,38,.18)';
-    ctx.beginPath(); ctx.ellipse(x, y + 17, 33, 7, 0, 0, TAU); ctx.fill();
+    isoShadow(x, y + 20, 33, 7, .18);
+    polygon([[x + 19, y - 5], [x + 27, y - 1], [x + 23, y + 23], [x + 15, y + 25]], '#a96760');
     ctx.fillStyle = '#c27d59';
-    roundRect(ctx, x - 20, y - 5, 40, 28, 8); ctx.fill();
+    roundRect(ctx, x - 20, y - 7, 39, 27, 8); ctx.fill();
+    polygon([[x, y - 14], [x + 21, y - 7], [x, y + 1], [x - 21, y - 7]], '#e1a07a');
     ctx.fillStyle = '#7d9a6f';
     [[-17, -12, -.6], [-5, -28, .1], [8, -22, .65], [19, -10, .8]].forEach(([dx, dy, rotation]) => {
       ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(rotation);
@@ -1057,103 +1150,128 @@
 
   function drawTeaJars() {
     const jars = [
-      { x: 252, color: '#b7c29a', label: 'MELATI', amount: state.profile.melati },
-      { x: 315, color: '#d09b58', label: 'SEPET', amount: state.profile.sepet },
-      { x: 378, color: '#77503a', label: 'PEKAT', amount: state.profile.pekat }
+      { x: 252, color: '#b7c69d', shade: '#849b85', label: 'MELATI', amount: state.profile.melati },
+      { x: 315, color: '#d4a05f', shade: '#b8735f', label: 'SEPET', amount: state.profile.sepet },
+      { x: 378, color: '#865343', shade: '#644052', label: 'PEKAT', amount: state.profile.pekat }
     ];
     jars.forEach((jar, index) => {
+      const top = 294;
+      const bottom = 424;
+      const width = 49;
+      const depth = 20;
+      isoShadow(jar.x, bottom + 3, 30, 7, .18);
+      // right side gives each glass jar its little isometric edge
+      polygon([[jar.x + width / 2 - 2, top + 12], [jar.x + width / 2 + 9, top + 17], [jar.x + width / 2 + 9, bottom - 7], [jar.x + width / 2 - 2, bottom]], hexToRgba(jar.shade, .83), 'rgba(100, 69, 76, .25)', 1.5);
+      ctx.fillStyle = 'rgba(255, 248, 224, .43)';
+      roundRect(ctx, jar.x - width / 2, top + 11, width, bottom - top - 11, 9); ctx.fill();
       ctx.save();
-      ctx.fillStyle = 'rgba(84,45,36,.18)';
-      ctx.beginPath(); ctx.ellipse(jar.x, 424, 30, 6, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(252,238,207,.34)';
-      roundRect(ctx, jar.x - 24, 303, 48, 119, 9); ctx.fill();
-      ctx.fillStyle = hexToRgba(jar.color, .79);
-      ctx.save(); ctx.clip();
-      ctx.fillRect(jar.x - 24, 422 - jar.amount * 77, 48, jar.amount * 77);
+      roundRect(ctx, jar.x - width / 2, top + 11, width, bottom - top - 11, 9); ctx.clip();
+      const fillTop = bottom - 10 - jar.amount * 82;
+      const teaFill = ctx.createLinearGradient(0, fillTop, 0, bottom);
+      teaFill.addColorStop(0, hexToRgba(jar.color, .7));
+      teaFill.addColorStop(1, hexToRgba(jar.shade, .93));
+      ctx.fillStyle = teaFill;
+      ctx.fillRect(jar.x - width / 2 - 2, fillTop, width + 6, bottom - fillTop + 5);
       ctx.restore();
-      ctx.strokeStyle = 'rgba(255,247,227,.68)'; ctx.lineWidth = 2;
-      roundRect(ctx, jar.x - 24, 303, 48, 119, 9); ctx.stroke();
-      ctx.fillStyle = '#f6e8ca';
-      roundRect(ctx, jar.x - 27, 294, 54, 15, 5); ctx.fill();
-      ctx.fillStyle = '#9b674e';
-      ctx.font = '600 7px DM Mono, monospace';
-      ctx.textAlign = 'center'; ctx.fillText(jar.label, jar.x, 363); ctx.textAlign = 'left';
-      ctx.restore();
+      ctx.strokeStyle = 'rgba(255, 247, 227, .84)'; ctx.lineWidth = 2;
+      roundRect(ctx, jar.x - width / 2, top + 11, width, bottom - top - 11, 9); ctx.stroke();
+      // diamond lid makes the jars read as small 3D props.
+      polygon([[jar.x, top - 2 - depth / 2], [jar.x + width / 2 + 3, top + 5], [jar.x, top + 12], [jar.x - width / 2 - 3, top + 5]], '#fff1d2', 'rgba(116, 77, 78, .22)', 1.5);
+      polygon([[jar.x + width / 2 + 3, top + 5], [jar.x + width / 2 + 9, top + 9], [jar.x, top + 18], [jar.x, top + 12]], 'rgba(199, 133, 103, .55)');
+      ctx.fillStyle = '#7e6370';
+      ctx.font = '800 7px DM Mono, monospace';
+      ctx.textAlign = 'center'; ctx.fillText(jar.label, jar.x, 366); ctx.textAlign = 'left';
+      if (index === 0) kawaiiFace(jar.x, 392, .43, '#65705f');
     });
-    ctx.fillStyle = 'rgba(91,56,43,.6)';
-    ctx.font = '500 9px DM Mono, monospace';
-    ctx.fillText('PROFIL TEH', 248, 449);
+    ctx.fillStyle = 'rgba(89, 62, 78, .72)';
+    ctx.font = '800 9px DM Mono, monospace';
+    ctx.fillText('PROFIL TEH', 248, 447);
   }
 
   function drawSugarDispenser() {
     const x = 150;
+    const top = 266;
+    const bottom = 424;
     ctx.save();
-    ctx.fillStyle = 'rgba(81,45,34,.17)';
-    ctx.beginPath(); ctx.ellipse(x, 424, 46, 8, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,248,220,.52)';
-    roundRect(ctx, x - 36, 275, 72, 146, 14); ctx.fill();
-    ctx.fillStyle = 'rgba(217,142,58,.67)';
-    ctx.save(); ctx.clip();
-    ctx.fillRect(x - 36, 355 - state.syrup * 35, 72, 67 + state.syrup * 35);
+    isoShadow(x + 3, bottom + 3, 47, 8, .19);
+    // chunky glass body with a darker right face
+    polygon([[x + 31, top + 22], [x + 43, top + 28], [x + 43, bottom - 9], [x + 31, bottom]], '#c27a67', 'rgba(95, 63, 76, .28)', 2);
+    ctx.fillStyle = 'rgba(255, 248, 220, .58)';
+    roundRect(ctx, x - 36, top + 19, 68, bottom - top - 19, 14); ctx.fill();
+    ctx.save();
+    roundRect(ctx, x - 36, top + 19, 68, bottom - top - 19, 14); ctx.clip();
+    const sugarFill = ctx.createLinearGradient(0, 345, 0, bottom);
+    sugarFill.addColorStop(0, '#e9b65e'); sugarFill.addColorStop(1, '#c87854');
+    ctx.fillStyle = sugarFill;
+    ctx.fillRect(x - 38, 354 - state.syrup * 36, 74, 76 + state.syrup * 36);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,250,223,.87)'; ctx.lineWidth = 2;
-    roundRect(ctx, x - 36, 275, 72, 146, 14); ctx.stroke();
-    ctx.fillStyle = '#f6e4bf';
-    roundRect(ctx, x - 41, 263, 82, 18, 6); ctx.fill();
-    ctx.fillStyle = '#ba7445';
-    ctx.font = '700 9px DM Mono, monospace';
-    ctx.textAlign = 'center'; ctx.fillText('GULA CAIR', x, 299); ctx.textAlign = 'left';
-    ctx.fillStyle = '#b1704b';
-    ctx.beginPath(); ctx.moveTo(x - 6, 270); ctx.lineTo(x + 6, 270); ctx.lineTo(x + 3, 250); ctx.lineTo(x - 3, 250); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 250, 223, .9)'; ctx.lineWidth = 2;
+    roundRect(ctx, x - 36, top + 19, 68, bottom - top - 19, 14); ctx.stroke();
+    // top plane, cap and tiny nozzle
+    polygon([[x, top - 9], [x + 41, top + 5], [x, top + 20], [x - 41, top + 5]], '#fff1d2', 'rgba(111, 75, 80, .25)', 2);
+    polygon([[x + 41, top + 5], [x + 48, top + 9], [x, top + 26], [x, top + 20]], '#d8916c');
+    ctx.fillStyle = '#ad664e';
+    polygon([[x - 7, top - 5], [x + 7, top - 5], [x + 4, top - 25], [x - 4, top - 25]], '#ad664e');
+    ctx.fillStyle = '#a96858';
+    ctx.font = '800 8px DM Mono, monospace';
+    ctx.textAlign = 'center'; ctx.fillText('GULA CAIR', x, top + 4); ctx.textAlign = 'left';
+    kawaiiFace(x, 353, .63, '#77515a');
     if (state.pouring) {
       const length = 14 + Math.sin(state.now * .018) * 3;
-      const drop = ctx.createLinearGradient(x, 273, x, 273 + length);
-      drop.addColorStop(0, '#d99a49'); drop.addColorStop(1, 'rgba(217,154,73,0)');
+      const drop = ctx.createLinearGradient(x, top - 25, x, top - 25 + length);
+      drop.addColorStop(0, '#d99a49'); drop.addColorStop(1, 'rgba(217, 154, 73, 0)');
       ctx.strokeStyle = drop; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(x, 272); ctx.lineTo(x, 272 + length); ctx.stroke();
-      ctx.fillStyle = '#e5aa58';
-      ctx.beginPath(); ctx.arc(x, 273 + length, 3, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, top - 25); ctx.lineTo(x, top - 25 + length); ctx.stroke();
+      ctx.fillStyle = '#e5aa58'; ctx.beginPath(); ctx.arc(x, top - 25 + length, 3, 0, TAU); ctx.fill();
     }
-    ctx.fillStyle = 'rgba(94,55,40,.65)';
-    ctx.font = '500 8px DM Mono, monospace';
-    ctx.fillText('tahan untuk tuang', 105, 445);
+    ctx.fillStyle = 'rgba(93, 60, 76, .7)';
+    ctx.font = '700 8px DM Mono, monospace';
+    ctx.fillText('tahan untuk tuang', 103, 447);
     ctx.restore();
   }
 
   function drawSealer() {
     const x = 820;
+    const top = 224;
+    const bottom = 424;
     ctx.save();
-    ctx.fillStyle = 'rgba(78,45,37,.18)';
-    ctx.beginPath(); ctx.ellipse(x, 424, 72, 9, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#d78261';
-    roundRect(ctx, x - 65, 227, 130, 196, 15); ctx.fill();
-    ctx.fillStyle = '#e99a73';
-    roundRect(ctx, x - 50, 250, 100, 91, 10); ctx.fill();
-    ctx.fillStyle = '#754b43';
-    roundRect(ctx, x - 33, 272, 66, 39, 8); ctx.fill();
-    ctx.fillStyle = '#f5e6c9';
-    ctx.font = '700 8px DM Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText('SEAL', x, 296); ctx.textAlign = 'left';
-    ctx.fillStyle = state.stage === 3 && state.finishMode === 'sealer' ? '#9cc77d' : '#d4b49d';
-    ctx.beginPath(); ctx.arc(x, 330, 6, 0, TAU); ctx.fill();
-    // lever
+    isoShadow(x + 8, bottom + 3, 76, 10, .2);
+    // pastel machine body, built like a toy appliance with top and side planes
+    polygon([[x + 65, top + 25], [x + 84, top + 33], [x + 84, bottom - 7], [x + 65, bottom]], '#b86469', 'rgba(95, 61, 75, .3)', 2);
+    ctx.fillStyle = '#d97f72';
+    roundRect(ctx, x - 65, top + 25, 130, bottom - top - 25, 16); ctx.fill();
+    polygon([[x, top - 1], [x + 67, top + 23], [x, top + 49], [x - 67, top + 23]], '#eea47d', 'rgba(111, 68, 76, .3)', 2);
+    polygon([[x + 67, top + 23], [x + 84, top + 31], [x, top + 59], [x, top + 49]], '#ba6b6b');
+    // inset panel
+    ctx.fillStyle = '#efa27f';
+    roundRect(ctx, x - 50, top + 48, 100, 93, 11); ctx.fill();
+    polygon([[x - 38, top + 62], [x + 31, top + 62], [x + 43, top + 68], [x - 27, top + 68]], 'rgba(255, 207, 153, .25)');
+    ctx.fillStyle = '#765261';
+    roundRect(ctx, x - 34, top + 70, 68, 40, 9); ctx.fill();
+    ctx.fillStyle = '#fff0d3';
+    ctx.font = '900 8px DM Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText('SEAL', x, top + 95); ctx.textAlign = 'left';
+    ctx.fillStyle = state.stage === 3 && state.finishMode === 'sealer' ? '#a8d383' : '#d7b09c';
+    ctx.beginPath(); ctx.arc(x, top + 128, 6, 0, TAU); ctx.fill();
+    // lever with an oversized candy-like handle
     const leverAmount = state.sealPressing ? easeOut(state.sealProgress) : state.finished && state.finishMode === 'sealer' ? .77 : .05;
     ctx.save();
-    ctx.translate(x + 32, 242);
+    ctx.translate(x + 35, top + 16);
     ctx.rotate(-.16 + leverAmount * .76);
-    ctx.strokeStyle = '#6c4941'; ctx.lineWidth = 10; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 89); ctx.stroke();
-    ctx.fillStyle = '#f3c17d';
-    ctx.beginPath(); ctx.arc(0, 93, 16, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#9c654d'; ctx.font = '700 8px DM Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText('TARIK', 0, 96); ctx.textAlign = 'left';
+    ctx.strokeStyle = '#634a60'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 91); ctx.stroke();
+    ctx.fillStyle = '#f5c479'; ctx.beginPath(); ctx.arc(0, 96, 17, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(117, 76, 77, .28)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#9b635f'; ctx.font = '900 7px DM Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText('TARIK', 0, 99); ctx.textAlign = 'left';
     ctx.restore();
     if (state.stage === 3 && state.finishMode === 'sealer' && !state.finished) {
-      const bandY = 242 + 89 * .58;
-      ctx.strokeStyle = 'rgba(157, 194, 117, .7)'; ctx.lineWidth = 3;
-      ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x + 53, bandY); ctx.lineTo(x + 91, bandY); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#638b61'; ctx.font = '500 8px DM Mono, monospace'; ctx.fillText('pas di sini', x + 54, bandY - 7);
+      const bandY = top + 16 + 91 * .58;
+      ctx.strokeStyle = 'rgba(153, 203, 121, .85)'; ctx.lineWidth = 4;
+      ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x + 55, bandY); ctx.lineTo(x + 96, bandY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#5f8d66'; ctx.font = '800 8px DM Mono, monospace'; ctx.fillText('pas di sini', x + 55, bandY - 8);
     }
-    ctx.fillStyle = 'rgba(94,55,40,.66)';
-    ctx.font = '500 8px DM Mono, monospace'; ctx.fillText('ritual finishing', x - 43, 445);
+    kawaiiFace(x, top + 127, .34, '#6c4f60');
+    ctx.fillStyle = 'rgba(93, 60, 76, .72)';
+    ctx.font = '700 8px DM Mono, monospace'; ctx.fillText('ritual finishing', x - 45, 447);
     ctx.restore();
   }
 
@@ -1171,9 +1289,8 @@
   function drawGlass() {
     const path = glassPath();
     ctx.save();
-    // shadow and glass body
-    ctx.fillStyle = 'rgba(73,42,33,.23)';
-    ctx.beginPath(); ctx.ellipse(GLASS.x, 513, 108, 16, 0, 0, TAU); ctx.fill();
+    // shadow and glass body — the wide top ellipse sells the isometric cup.
+    isoShadow(GLASS.x + 4, 515, 111, 17, .24);
     const teaTop = 242;
     const teaGradient = ctx.createLinearGradient(0, teaTop, 0, GLASS.bottom);
     const darkness = clamp(state.profile.pekat * .82 + state.syrup * .12, 0, 1);
@@ -1200,12 +1317,18 @@
     ctx.restore();
     // ice cubes sit above the liquid
     state.iceVisuals.forEach((ice) => drawIceCube(ice));
-    // outside glass sheen
-    ctx.fillStyle = 'rgba(240,252,245,.10)';
+    // outside glass sheen and two translucent isometric facets
+    ctx.fillStyle = 'rgba(240,252,245,.13)';
     ctx.fill(path);
-    ctx.strokeStyle = 'rgba(255,250,232,.78)'; ctx.lineWidth = 3;
+    polygon([[GLASS.right - 24, GLASS.top + 2], [GLASS.right, GLASS.top], [GLASS.right - 13, GLASS.bottom - 18], [GLASS.x, GLASS.bottom + 3]], 'rgba(112, 173, 174, .08)');
+    polygon([[GLASS.left, GLASS.top], [GLASS.left + 23, GLASS.top + 2], [GLASS.left + 35, GLASS.bottom - 25], [GLASS.x, GLASS.bottom + 3]], 'rgba(255, 255, 255, .13)');
+    ctx.strokeStyle = 'rgba(255,250,232,.9)'; ctx.lineWidth = 3;
     ctx.stroke(path);
-    ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(244, 255, 249, .12)';
+    ctx.beginPath(); ctx.ellipse(GLASS.x, GLASS.top + 2, 98, 19, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(GLASS.x, GLASS.top + 2, 98, 19, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(GLASS.left + 20, GLASS.top + 15); ctx.quadraticCurveTo(GLASS.left + 18, 343, GLASS.left + 29, GLASS.bottom - 31); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(GLASS.right - 16, GLASS.top + 23); ctx.quadraticCurveTo(GLASS.right - 12, 326, GLASS.right - 26, GLASS.bottom - 40); ctx.stroke();
     // condensation
@@ -1217,6 +1340,7 @@
         ctx.beginPath(); ctx.ellipse(x, y, size * .55, size, -.3, 0, TAU); ctx.fill();
       });
     }
+    if (state.ice > 0) kawaiiFace(GLASS.x, 405, .72, 'rgba(74, 57, 67, .68)');
     drawTopping(false);
     if (hasDecor('pastel-straw')) drawStraw();
     if (hasDecor('sticker')) drawSticker();
@@ -1236,41 +1360,41 @@
     const y = lerp(ice.y - 40, ice.y, easeOut(appear));
     ctx.save();
     ctx.translate(ice.x, y);
-    ctx.rotate(ice.rotation);
-    ctx.fillStyle = 'rgba(237,251,255,.74)';
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
-    roundRect(ctx, -18, -14, 36, 28, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.53)';
-    roundRect(ctx, -11, -9, 10, 6, 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(124,189,195,.28)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(5, -10); ctx.lineTo(14, 8); ctx.stroke();
+    ctx.rotate(ice.rotation * .45);
+    isoCube(0, 0, 16, 13, {
+      top: 'rgba(241, 254, 255, .9)',
+      left: 'rgba(198, 231, 232, .78)',
+      right: 'rgba(168, 211, 215, .75)'
+    });
     ctx.restore();
   }
 
   function drawTopping(inside) {
     const y = inside ? 282 : 236;
+    const sway = Math.sin(state.now * .003 + (inside ? .2 : .7)) * (inside ? 1.5 : 2.5);
     if (state.topping === 'lemon') {
       ctx.save();
-      ctx.translate(568, y + 6); ctx.rotate(-.23);
+      ctx.translate(568 + sway, y + 6); ctx.rotate(-.23 + Math.sin(state.now * .002) * .025);
       ctx.fillStyle = '#f8d36d'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 1.05); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#fff0ad'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(19, 9); ctx.moveTo(0, 0); ctx.lineTo(10, 21); ctx.stroke();
       ctx.restore();
     } else if (state.topping === 'leci') {
-      [[466, 285], [546, 275], [564, 314]].forEach(([x, yy], index) => {
-        ctx.fillStyle = 'rgba(250,244,218,.72)'; ctx.beginPath(); ctx.arc(x, yy, 13, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      [[466 + sway, 285], [546 + sway * .5, 275], [564 + sway, 314]].forEach(([x, yy], index) => {
+        ctx.fillStyle = 'rgba(250,244,218,.76)'; ctx.beginPath(); ctx.arc(x, yy + Math.sin(state.now * .003 + index) * 2, 13, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.84)'; ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = 'rgba(203,142,99,.32)'; ctx.beginPath(); ctx.arc(x - 3 + index, yy - 3, 3, 0, TAU); ctx.fill();
       });
     } else if (state.topping === 'yakult') {
-      ctx.fillStyle = 'rgba(253,247,221,.7)'; ctx.beginPath(); ctx.ellipse(480, y + 16, 54, 13, -.08, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(480, y + 16, 54, 13, -.08, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(253,247,221,.75)'; ctx.beginPath(); ctx.ellipse(480 + sway, y + 16, 54, 13, -.08, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(480 + sway, y + 16, 54, 13, -.08, 0, TAU); ctx.stroke();
     } else if (state.topping === 'cincau') {
-      [[474, 344], [498, 354], [529, 338], [552, 359], [468, 383], [535, 397]].forEach(([x, yy]) => {
-        ctx.fillStyle = 'rgba(45,38,40,.68)'; roundRect(ctx, x - 10, yy - 8, 20, 16, 4); ctx.fill();
+      [[474, 344], [498, 354], [529, 338], [552, 359], [468, 383], [535, 397]].forEach(([x, yy], index) => {
+        ctx.save(); ctx.translate(sway * (index % 2 ? .5 : 1), Math.sin(state.now * .002 + index) * 1.3);
+        ctx.fillStyle = 'rgba(45,38,40,.72)'; roundRect(ctx, x - 10, yy - 8, 20, 16, 4); ctx.fill(); ctx.restore();
       });
     } else if (state.topping === 'milk-foam') {
-      ctx.fillStyle = 'rgba(255,250,234,.8)'; ctx.beginPath(); ctx.ellipse(510, y + 5, 77, 20, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.56)'; ctx.beginPath(); ctx.arc(475, y - 3, 14, 0, TAU); ctx.arc(505, y - 9, 18, 0, TAU); ctx.arc(541, y - 2, 15, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,250,234,.83)'; ctx.beginPath(); ctx.ellipse(510 + sway, y + 5, 77, 20, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.beginPath(); ctx.arc(475 + sway, y - 3, 14, 0, TAU); ctx.arc(505 + sway, y - 9, 18, 0, TAU); ctx.arc(541 + sway, y - 2, 15, 0, TAU); ctx.fill();
     }
   }
 
